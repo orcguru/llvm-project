@@ -2,6 +2,21 @@
 #include "llvm/CodeGen/MachineFunction.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/CallingConv.h"
+#include "llvm-c/Visibility.h"
+
+extern "C" {
+
+LLVM_C_ABI void LLVMSetQEMUAOTEnvRegMode(int Mode) {
+  llvm::QEMUAOTEnvRegMode.setValue(
+      Mode == 1 ? llvm::AOTEnvRegMode::AOTOnly
+                : llvm::AOTEnvRegMode::Never);
+}
+
+LLVM_C_ABI int LLVMGetQEMUAOTEnvRegMode(void) {
+  return static_cast<int>(llvm::QEMUAOTEnvRegMode.getValue());
+}
+
+} // extern "C"
 
 using namespace llvm;
 
