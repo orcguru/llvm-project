@@ -61,6 +61,9 @@ char AArch64AOTStackSwitch::ID = 0;
 INITIALIZE_PASS(AArch64AOTStackSwitch, DEBUG_TYPE,
                       "AArch64 AOT Stack Switch Pass", false, false)
 
+#define DISTANCE_FROM_AOT_STACK_TO_ENV  32
+#define DISTANCE_FROM_RUNTIME_STACK_TO_ENV  24
+
 static void emitStackSwitch(const MachineFunction &MF,
                             MachineBasicBlock &MBB, MachineInstr &CallMI,
                             const TargetInstrInfo &TII) {
@@ -71,8 +74,8 @@ static void emitStackSwitch(const MachineFunction &MF,
 
   // Switch stack
   BuildMI(MBB, I, DL, TII.get(AArch64::ADDXri)).addReg(AArch64::X17, RegState::Define).addReg(AArch64::SP).addImm(0).addImm(0);
-  BuildMI(MBB, I, DL, TII.get(AArch64::STURXi)).addReg(AArch64::X17).addReg(ENV).addImm(-64);
-  BuildMI(MBB, I, DL, TII.get(AArch64::LDURXi)).addReg(AArch64::X17, RegState::Define).addReg(ENV).addImm(-56);
+  BuildMI(MBB, I, DL, TII.get(AArch64::STURXi)).addReg(AArch64::X17).addReg(ENV).addImm(-DISTANCE_FROM_AOT_STACK_TO_ENV);
+  BuildMI(MBB, I, DL, TII.get(AArch64::LDURXi)).addReg(AArch64::X17, RegState::Define).addReg(ENV).addImm(-DISTANCE_FROM_RUNTIME_STACK_TO_ENV);
   // Backup ENV
   BuildMI(MBB, I, DL, TII.get(AArch64::STURXi)).addReg(ENV).addReg(AArch64::X17).addImm(-8);
   BuildMI(MBB, I, DL, TII.get(AArch64::SUBXri)).addReg(AArch64::X17, RegState::Define).addReg(AArch64::X17).addImm(16).addImm(0);
@@ -85,8 +88,8 @@ static void emitStackSwitch(const MachineFunction &MF,
     BuildMI(MBB, After, DL, TII.get(AArch64::LDURXi)).addReg(AArch64::X16, RegState::Define).addReg(AArch64::SP).addImm(-8);
     // Switch stack
     BuildMI(MBB, After, DL, TII.get(AArch64::ADDXri)).addReg(AArch64::X17, RegState::Define).addReg(AArch64::SP).addImm(0).addImm(0);
-    BuildMI(MBB, After, DL, TII.get(AArch64::STURXi)).addReg(AArch64::X17).addReg(AArch64::X16).addImm(-56);
-    BuildMI(MBB, After, DL, TII.get(AArch64::LDURXi)).addReg(AArch64::X17, RegState::Define).addReg(AArch64::X16).addImm(-64);
+    BuildMI(MBB, After, DL, TII.get(AArch64::STURXi)).addReg(AArch64::X17).addReg(AArch64::X16).addImm(-DISTANCE_FROM_RUNTIME_STACK_TO_ENV);
+    BuildMI(MBB, After, DL, TII.get(AArch64::LDURXi)).addReg(AArch64::X17, RegState::Define).addReg(AArch64::X16).addImm(-DISTANCE_FROM_AOT_STACK_TO_ENV);
     BuildMI(MBB, After, DL, TII.get(AArch64::ADDXri)).addReg(AArch64::SP, RegState::Define).addReg(AArch64::X17).addImm(0).addImm(0);
   }
 }

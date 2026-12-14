@@ -55,6 +55,10 @@ char RISCVAOTStackSwitch::ID = 0;
 INITIALIZE_PASS(RISCVAOTStackSwitch, DEBUG_TYPE,
                       "RISCV AOT Stack Switch Pass", false, false)
 
+#define DISTANCE_FROM_AOT_STACK_TO_ENV  32
+#define DISTANCE_FROM_RUNTIME_STACK_TO_ENV  24
+#define DISTANCE_FROM_RISCV64_THREAD_POINTER_TO_ENV  16
+
 static void emitStackSwitch(const MachineFunction &MF,
                             MachineBasicBlock &MBB, MachineInstr &CallMI,
                             const TargetInstrInfo &TII) {
@@ -64,10 +68,10 @@ static void emitStackSwitch(const MachineFunction &MF,
   const unsigned ENV = RISCV::X7;
 
   // Switch stack
-  BuildMI(MBB, I, DL, TII.get(RISCV::SD)).addReg(RISCV::X2).addReg(ENV).addImm(-64);
-  BuildMI(MBB, I, DL, TII.get(RISCV::LD)).addReg(RISCV::X2, RegState::Define).addReg(ENV).addImm(-56);
+  BuildMI(MBB, I, DL, TII.get(RISCV::SD)).addReg(RISCV::X2).addReg(ENV).addImm(-DISTANCE_FROM_AOT_STACK_TO_ENV);
+  BuildMI(MBB, I, DL, TII.get(RISCV::LD)).addReg(RISCV::X2, RegState::Define).addReg(ENV).addImm(-DISTANCE_FROM_RUNTIME_STACK_TO_ENV);
   // Reload thread-pointer
-  BuildMI(MBB, I, DL, TII.get(RISCV::LD)).addReg(RISCV::X4, RegState::Define).addReg(ENV).addImm(-80);
+  BuildMI(MBB, I, DL, TII.get(RISCV::LD)).addReg(RISCV::X4, RegState::Define).addReg(ENV).addImm(-DISTANCE_FROM_RISCV64_THREAD_POINTER_TO_ENV);
   // Backup ENV
   BuildMI(MBB, I, DL, TII.get(RISCV::SD)).addReg(ENV).addReg(RISCV::X2).addImm(-8);
   BuildMI(MBB, I, DL, TII.get(RISCV::ADDI)).addReg(RISCV::X2, RegState::Define).addReg(RISCV::X2).addImm(-16);
@@ -78,8 +82,8 @@ static void emitStackSwitch(const MachineFunction &MF,
     BuildMI(MBB, After, DL, TII.get(RISCV::ADDI)).addReg(RISCV::X2, RegState::Define).addReg(RISCV::X2).addImm(16);
     BuildMI(MBB, After, DL, TII.get(RISCV::LD)).addReg(ENV, RegState::Define).addReg(RISCV::X2).addImm(-8);
     // Switch stack
-    BuildMI(MBB, After, DL, TII.get(RISCV::SD)).addReg(RISCV::X2).addReg(ENV).addImm(-56);
-    BuildMI(MBB, After, DL, TII.get(RISCV::LD)).addReg(RISCV::X2, RegState::Define).addReg(ENV).addImm(-64);
+    BuildMI(MBB, After, DL, TII.get(RISCV::SD)).addReg(RISCV::X2).addReg(ENV).addImm(-DISTANCE_FROM_RUNTIME_STACK_TO_ENV);
+    BuildMI(MBB, After, DL, TII.get(RISCV::LD)).addReg(RISCV::X2, RegState::Define).addReg(ENV).addImm(-DISTANCE_FROM_AOT_STACK_TO_ENV);
   }
 }
 
